@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ALERT Center · ทีม ANC และห้องคลอด รพ.พะเยา</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+  header.top { background: var(--teal); color: #fff; padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  header.top h1 { font-size: 20px; }
+  header.top .sub { font-size: 13px; color: var(--teal-text); }
+  .wrap { max-width: 1360px; margin: 0 auto; padding: 20px 24px 60px; display: flex; flex-direction: column; gap: 18px; }
+  nav.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+  nav.tabs button { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--line); background: #fff; font-weight: 600; }
+  nav.tabs button[aria-selected="true"] { background: var(--teal); color: #fff; border-color: var(--teal); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .kpi { background: #fff; border-radius: 16px; padding: 14px 16px; border-top: 6px solid var(--teal); }
+  .kpi .v { font-family: Prompt, sans-serif; font-size: 30px; font-weight: 600; }
+  .kpi .l { font-size: 13px; color: var(--muted); }
+  .tbl-box { overflow-x: auto; background: #fff; border: 1px solid var(--line); border-radius: 16px; }
+  table.t { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 860px; font-size: 14px; }
+  .t th, .t td { padding: 10px 12px; border-bottom: 1px solid #EEE8E2; text-align: left; vertical-align: top; }
+  .t thead th { background: #F4EFEA; font-size: 12px; color: var(--muted); }
+  .t tr.red td, .t tr.red th { background: var(--red-soft); }
+  .t tbody tr:last-child td { border-bottom: none; }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .actions button { min-height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font-size: 13px; font-weight: 600; }
+  .actions button.primary { background: var(--teal); color: #fff; border-color: var(--teal); }
+  .actions button.danger { background: var(--red); color: #fff; border-color: var(--red); }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .login { max-width: 420px; margin: 10vh auto; text-align: center; display: flex; flex-direction: column; gap: 16px; align-items: center; }
+  dialog { border: none; border-radius: 18px; padding: 20px; max-width: 520px; width: calc(100% - 32px); }
+  dialog::backdrop { background: rgba(0,0,0,.35); }
+  .sound { font-size: 13px; }
+</style>
+</head>
+<body>
+<div id="login" class="login hidden">
+  <h1 class="head" style="font-size:26px;color:var(--teal)">ALERT Center</h1>
+  <p class="muted">สำหรับทีม ANC และห้องคลอด โรงพยาบาลพะเยา<br>เข้าสู่ระบบด้วยบัญชี Google ที่ได้รับสิทธิ์</p>
+  <div id="gbtn"></div>
+  <p id="loginErr" class="err"></p>
+</div>
+
+<div id="app" class="hidden">
+  <header class="top">
+    <div>
+      <h1>ALERT Center · ทีม ANC และห้องคลอด</h1>
+      <div class="sub">โรงพยาบาลพะเยา · <span id="who"></span> · อัปเดต <span id="updated">-</span></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <label class="sound"><input type="checkbox" id="soundOn" checked> เสียงเตือนเคสแดง</label>
+      <button class="btn btn-white" style="min-height:40px" onclick="refresh()">รีเฟรช</button>
+      <button class="btn btn-white" style="min-height:40px" onclick="logout()">ออกจากระบบ</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="queue" aria-selected="true">คิวแจ้งเตือน</button>
+      <button role="tab" data-tab="patients">คุณแม่ในโครงการ</button>
+      <button role="tab" data-tab="register" data-need="ANC,ADMIN">ลงทะเบียนคุณแม่</button>
+      <button role="tab" data-tab="kpi">ตัวชี้วัด</button>
+      <button role="tab" data-tab="admin" data-need="ADMIN">ผู้ใช้และข้อมูล</button>
+    </nav>
+
+    <section id="tab-queue">
+      <div class="kpis" id="summary"></div>
+      <h2 style="font-size:18px;margin:18px 0 10px">คิวแจ้งเตือน (ยังไม่ปิด และ 3 วันล่าสุด)</h2>
+      <div class="tbl-box"><table class="t"><thead><tr>
+        <th style="width:8%">ระดับ</th><th style="width:14%">คุณแม่</th><th style="width:8%">อายุครรภ์</th>
+        <th style="width:24%">อาการ</th><th style="width:10%">เวลา</th><th style="width:14%">สถานะ</th><th style="width:22%">ดำเนินการ</th>
+      </tr></thead><tbody id="queueBody"><tr><td colspan="7"><div class="spinner"></div></td></tr></tbody></table></div>
+      <h2 style="font-size:18px;margin:18px 0 10px">ยังไม่ประเมินอาการเกิน 2 วัน</h2>
+      <div id="silent" class="card small"></div>
+    </section>
+
+    <section id="tab-patients" class="hidden">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+        <input id="pSearch" placeholder="ค้นหารหัส ชื่อเรียก หรือเบอร์" style="min-height:44px;border:1px solid #C9C1B9;border-radius:12px;padding:0 12px;flex:1;min-width:220px">
+        <select id="pStatus" style="min-height:44px;border:1px solid #C9C1B9;border-radius:12px;padding:0 10px">
+          <option value="active">กำลังติดตาม</option><option value="delivered">คลอดแล้ว</option><option value="inactive">ปิดการใช้งาน</option><option value="">ทั้งหมด</option>
+        </select>
+      </div>
+      <div class="tbl-box"><table class="t"><thead><tr>
+        <th style="width:9%">รหัส</th><th style="width:14%">ชื่อเรียก</th><th style="width:11%">เบอร์โทร</th><th style="width:9%" class="hn-col">HN</th>
+        <th style="width:9%">อายุครรภ์</th><th style="width:12%">นัด ANC</th><th style="width:14%">ประเมินล่าสุด</th><th style="width:22%"></th>
+      </tr></thead><tbody id="pBody"></tbody></table></div>
+    </section>
+
+    <section id="tab-register" class="hidden">
+      <form id="regForm" class="card" style="max-width:720px;display:flex;flex-direction:column;gap:14px">
+        <h2 style="font-size:18px">ลงทะเบียนคุณแม่เข้าโครงการ</h2>
+        <div class="grid2">
+          <div class="field"><label for="rNick">ชื่อเรียก (ชื่อเล่น)</label><input id="rNick" required maxlength="40"></div>
+          <div class="field"><label for="rPhone">เบอร์โทรสำหรับโทรกลับ</label><input id="rPhone" inputmode="tel" maxlength="15"></div>
+          <div class="field"><label for="rHn">HN (เก็บแยก เห็นเฉพาะพยาบาล ANC)</label><input id="rHn" maxlength="20"></div>
+          <div class="field"><label for="rAnc">นัด ANC ครั้งถัดไป</label><input id="rAnc" type="datetime-local"></div>
+        </div>
+        <fieldset style="border:1px solid var(--line);border-radius:14px;padding:12px 14px">
+          <legend style="font-weight:600;padding:0 6px">อายุครรภ์ (เลือก 1 แบบ)</legend>
+          <label><input type="radio" name="gaMode" value="edc" checked> ใส่วันกำหนดคลอด (EDC)</label>&nbsp;&nbsp;
+          <label><input type="radio" name="gaMode" value="ga"> ใส่อายุครรภ์วันนี้เอง</label>
+          <div class="grid2" style="margin-top:10px">
+            <div class="field" id="edcBox"><label for="rEdc">EDC</label><input id="rEdc" type="date"></div>
+            <div class="field hidden" id="gaBox"><label>อายุครรภ์วันนี้ (สัปดาห์ + วัน)</label>
+              <div style="display:flex;gap:8px"><input id="rGaW" type="number" min="4" max="44" placeholder="สัปดาห์" style="flex:1"><input id="rGaD" type="number" min="0" max="6" placeholder="วัน" style="flex:1"></div></div>
+          </div>
+        </fieldset>
+        <div class="grid2">
+          <div class="field"><label for="rPin">PIN สำหรับคุณแม่ (ตัวเลข 4–6 หลัก)</label><input id="rPin" inputmode="numeric" pattern="\d{4,6}" required maxlength="6"></div>
+        </div>
+        <label><input type="checkbox" id="rConsent"> คุณแม่ลงนามในใบยินยอมเข้าร่วมโครงการและให้ใช้ข้อมูลแล้ว</label>
+        <p id="regErr" class="err"></p>
+        <button class="btn btn-primary" type="submit" id="regBtn">ลงทะเบียน</button>
+      </form>
+    </section>
+
+    <section id="tab-kpi" class="hidden">
+      <div class="kpis" id="kpiBox"></div>
+      <p class="muted small" style="margin-top:10px">ตัวชี้วัดคำนวณจากข้อมูลเดือนปัจจุบัน อัตราคลอดก่อนกำหนดคำนวณจากคุณแม่ที่บันทึกวันคลอดแล้ว</p>
+    </section>
+
+    <section id="tab-admin" class="hidden">
+      <div class="grid2">
+        <form id="staffForm" class="card" style="display:flex;flex-direction:column;gap:10px">
+          <h2 style="font-size:17px">เพิ่มหรือแก้ไขสิทธิ์พยาบาล</h2>
+          <div class="field"><label for="sEmail">อีเมล Google</label><input id="sEmail" type="email" required></div>
+          <div class="field"><label for="sName">ชื่อ</label><input id="sName"></div>
+          <div class="field"><label for="sRole">บทบาท</label><select id="sRole"><option value="ANC">พยาบาล ANC</option><option value="LR">พยาบาลห้องคลอด</option><option value="ADMIN">ผู้ดูแลระบบ</option></select></div>
+          <label><input type="checkbox" id="sActive" checked> เปิดใช้งาน</label>
+          <button class="btn btn-primary" type="submit">บันทึก</button>
+        </form>
+        <div class="card" style="display:flex;flex-direction:column;gap:10px">
+          <h2 style="font-size:17px">ส่งออกข้อมูลไม่ระบุตัวตน</h2>
+          <p class="small muted">ไฟล์ CSV ไม่มีชื่อ เบอร์โทร หรือ HN ใช้ทำรายงาน CQI</p>
+          <button class="btn btn-outline-teal" onclick="exportData()">ดาวน์โหลด CSV</button>
+        </div>
+      </div>
+      <div class="tbl-box" style="margin-top:14px"><table class="t" style="min-width:600px"><thead><tr>
+        <th style="width:40%">อีเมล</th><th style="width:25%">ชื่อ</th><th style="width:20%">บทบาท</th><th style="width:15%">สถานะ</th>
+      </tr></thead><tbody id="staffBody"></tbody></table></div>
+    </section>
+  </div>
+</div>
+
+<dialog id="dlg"><div id="dlgBody"></div></dialog>
+
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="staff.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer onload="initGoogle()"></script>
+</body>
+</html>

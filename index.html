@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F5C63">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ALERT แม่">
+<meta name="robots" content="noindex">
+<title>ALERT AWARENESS · Fight Preterm Labor</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="mother.css">
+</head>
+<body>
+<div class="phone">
+
+  <!-- เข้าสู่ระบบ -->
+  <section id="v-login" class="view">
+    <div class="login-hero">
+      <div class="logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0F5C63" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.5-9.3-9A5.2 5.2 0 0 1 12 6a5.2 5.2 0 0 1 9.3 6c-2.3 4.5-9.3 9-9.3 9z"/><path d="M7 12h3l1.5-2.5 2 5L15 12h2"/></svg></div>
+      <h1>ALERT AWARENESS</h1>
+      <p>Fight Preterm Labor · โรงพยาบาลพะเยา</p>
+    </div>
+    <form id="loginForm" class="body" style="gap:14px">
+      <div class="field"><label for="lCode">รหัสคุณแม่</label><input id="lCode" autocomplete="username" placeholder="เช่น PT-001" required autocapitalize="characters"></div>
+      <div class="field"><label for="lPin">PIN</label><input id="lPin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" required></div>
+      <p id="lErr" class="err" role="alert"></p>
+      <button class="btn btn-primary btn-block" id="lBtn">เข้าสู่ระบบ</button>
+      <p class="small muted" style="text-align:center">ลืมรหัสหรือ PIN ติดต่อพยาบาลคลินิกฝากครรภ์</p>
+      <a class="btn btn-red btn-block" id="lCall" href="#">โทรห้องคลอด (ฉุกเฉิน)</a>
+    </form>
+  </section>
+
+  <!-- หน้าหลัก -->
+  <section id="v-home" class="view hidden">
+    <header class="hero">
+      <div class="row-between">
+        <div class="brand"><span class="logo sm"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0F5C63" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.5-9.3-9A5.2 5.2 0 0 1 12 6a5.2 5.2 0 0 1 9.3 6c-2.3 4.5-9.3 9-9.3 9z"/><path d="M7 12h3l1.5-2.5 2 5L15 12h2"/></svg></span>
+          <div><strong>ALERT AWARENESS</strong><small>Fight Preterm Labor · รพ.พะเยา</small></div></div>
+      </div>
+      <p class="greet">สวัสดีค่ะ คุณแม่<span id="hName"></span></p>
+      <h1 id="hGa">อายุครรภ์ -</h1>
+      <div class="bar"><div id="hBar"></div></div>
+      <small id="hTo37"></small>
+    </header>
+    <main class="body overlap">
+      <div class="card status-card">
+        <div class="status-row" id="hStatus"></div>
+        <a class="btn btn-primary btn-block" href="#assess">ประเมินอาการตนเองวันนี้</a>
+      </div>
+      <div id="hOpenAlert"></div>
+      <a class="sos" href="#alert">
+        <span class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span>
+        <span><strong>ปุ่มฉุกเฉิน · ติดต่อห้องคลอด</strong><small>น้ำเดิน เลือดออก หรือท้องแข็งถี่ กดเลย</small></span>
+      </a>
+      <h2 class="h2">เครื่องมือของคุณแม่</h2>
+      <div class="tiles">
+        <a href="#contraction" class="tile"><span class="ti" style="background:#FDECE7">⏱</span><strong>จับเวลาท้องแข็ง</strong><small>บันทึกการหดรัดตัวของมดลูก</small></a>
+        <a href="#kicks" class="tile"><span class="ti" style="background:#E6F0FB">💙</span><strong>นับลูกดิ้น</strong><small id="hKicks">วันนี้ยังไม่ได้นับ</small></a>
+        <a href="#care" class="tile"><span class="ti" style="background:#E3F2F1">📅</span><strong>นัดฝากครรภ์</strong><small id="hAnc">-</small></a>
+        <a href="#care" class="tile"><span class="ti" style="background:#F3ECFA">📖</span><strong>ความรู้คุณแม่</strong><small>สัญญาณเตือนต้องรู้</small></a>
+      </div>
+      <div class="warn-box">
+        <h2>สัญญาณเตือนคลอดก่อนกำหนด</h2>
+        <ul><li>ท้องแข็งหรือปวดท้องเป็นพัก ๆ สม่ำเสมอ</li><li>ปวดหน่วงท้องน้อย ถ่วงลงช่องคลอด ปวดหลังส่วนล่าง</li><li>มีมูก น้ำ หรือเลือดออกทางช่องคลอด</li><li>ลูกดิ้นน้อยลง</li></ul>
+      </div>
+    </main>
+  </section>
+
+  <!-- ประเมินอาการ -->
+  <section id="v-assess" class="view hidden">
+    <header class="bar-top"><a href="#home" class="back" aria-label="กลับหน้าหลัก">‹</a><a href="#alert" class="pill-red">ฉุกเฉิน</a></header>
+    <div class="title-band"><h1>ประเมินอาการตนเอง</h1><p>แตะอาการที่คุณแม่มีอยู่ตอนนี้ แล้วกดส่งผล</p></div>
+    <main class="body">
+      <h2 class="h2 red-t">อาการอันตราย</h2><div id="aRed" class="sym-list"></div>
+      <h2 class="h2 amber-t">อาการที่ต้องเฝ้าระวัง</h2><div id="aYellow" class="sym-list"></div>
+      <div id="aPreview"></div>
+      <button class="btn btn-primary btn-block" id="aSubmit">ส่งผลประเมิน</button>
+      <div id="aResult"></div>
+    </main>
+  </section>
+
+  <!-- ฉุกเฉิน -->
+  <section id="v-alert" class="view hidden">
+    <header class="alert-hero">
+      <a href="#home" class="back" aria-label="กลับหน้าหลัก">‹</a>
+      <div class="row"><span class="logo"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#C62828" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span>
+        <div><h1>ติดต่อห้องคลอด</h1><small>มีอาการอันตราย ให้มาโรงพยาบาลทันที</small></div></div>
+    </header>
+    <main class="body">
+      <a class="call-main" id="callLr" href="#"><strong>โทรห้องคลอด รพ.พะเยา</strong><small id="lrLabel"></small></a>
+      <div class="grid2c">
+        <a class="btn btn-outline-red" href="tel:1669">โทร 1669</a>
+        <a class="btn btn-outline-teal" id="mapLink" href="#" target="_blank" rel="noopener">นำทางมา รพ.</a>
+      </div>
+      <div class="card" id="alStatus"></div>
+      <div class="warn-box"><h2>ระหว่างเดินทางมาโรงพยาบาล</h2><ul><li>ให้ญาติพามา ไม่ขับรถเอง</li><li>นอนหรือเอนตะแคงซ้าย</li><li>ถ้าน้ำเดิน ใส่ผ้าอนามัยไว้ สังเกตสีของน้ำ</li><li>ไม่รับประทานยาใด ๆ เอง</li></ul></div>
+      <div class="card"><h2 class="h2" style="margin:0 0 8px">สิ่งที่ต้องนำมา</h2><div class="chips"><span>สมุดฝากครรภ์สีชมพู</span><span>บัตรประชาชน</span><span>ยาที่ใช้อยู่</span><span>กระเป๋าเตรียมคลอด</span></div></div>
+    </main>
+  </section>
+
+  <!-- จับเวลาท้องแข็ง -->
+  <section id="v-contraction" class="view hidden">
+    <header class="bar-top"><a href="#home" class="back" aria-label="กลับหน้าหลัก">‹</a><a href="#kicks" class="pill">ไปนับลูกดิ้น</a></header>
+    <div class="title-band"><h1>จับเวลาท้องแข็ง</h1><p>กดเมื่อเริ่มรู้สึกท้องแข็ง และกดอีกครั้งเมื่อท้องคลายตัว</p></div>
+    <main class="body center">
+      <button id="cBig" class="big-btn"><span id="cClock">00:00</span><small id="cLabel">แตะเมื่อเริ่มท้องแข็ง</small></button>
+      <div class="stat3"><div><b id="c20">0</b><small>ครั้ง/20 นาที</small></div><div><b id="c60">0</b><small>ครั้ง/1 ชั่วโมง</small></div><div><b id="cGap">-</b><small>ห่างกัน (นาที)</small></div></div>
+      <div id="cVerdict"></div>
+      <div class="card" style="width:100%"><h2 class="h2" style="margin:0 0 8px">บันทึกวันนี้</h2><div id="cList" class="small"></div></div>
+    </main>
+  </section>
+
+  <!-- นับลูกดิ้น -->
+  <section id="v-kicks" class="view hidden">
+    <header class="bar-top blue"><a href="#home" class="back" aria-label="กลับหน้าหลัก">‹</a></header>
+    <div class="title-band blue"><h1>นับลูกดิ้น</h1><p id="kIntro">นอนตะแคงซ้ายหลังอาหาร แตะปุ่มทุกครั้งที่ลูกดิ้น</p></div>
+    <main class="body center">
+      <div class="kcount"><b id="kNum">0</b><span id="kTarget"> / 10</span></div>
+      <div id="kDots" class="dots" aria-hidden="true"></div>
+      <small id="kSince" class="muted">แตะปุ่มด้านล่างเพื่อเริ่มนับ</small>
+      <button id="kTap" class="kick-btn"><span style="font-size:36px" aria-hidden="true">💙</span><strong>ลูกดิ้น +1</strong></button>
+      <div id="kMsg" style="width:100%"></div>
+      <button id="kReset" class="btn btn-white btn-block">เริ่มนับใหม่</button>
+      <div class="card" style="width:100%"><h2 class="h2" style="margin:0 0 8px">ย้อนหลัง 7 วัน</h2><div id="kHist" class="small"></div></div>
+    </main>
+  </section>
+
+  <!-- นัดหมายและความรู้ -->
+  <section id="v-care" class="view hidden">
+    <header class="bar-top"><a href="#home" class="back" aria-label="กลับหน้าหลัก">‹</a></header>
+    <div class="title-band"><h1>นัดหมาย การแจ้งเตือน และความรู้</h1></div>
+    <main class="body">
+      <div class="card anc"><div class="date-box"><small id="ancMon">-</small><b id="ancDay">-</b></div><div><small class="muted">นัดฝากครรภ์ครั้งถัดไป</small><strong id="ancText">ยังไม่มีนัด</strong><small class="muted">คลินิกฝากครรภ์ (ANC) โรงพยาบาลพะเยา</small></div></div>
+      <div class="card">
+        <h2 class="h2" style="margin:0 0 4px">การแจ้งเตือน</h2>
+        <div id="pushBox" class="small"></div>
+        <div class="toggles">
+          <label class="tg"><span><strong>นัดฝากครรภ์</strong><small>เตือนล่วงหน้า 1 วัน</small></span><input type="checkbox" id="pAnc" role="switch"></label>
+          <label class="tg"><span><strong>ประเมินอาการประจำวัน</strong><small>ทุกวัน 20:00 น.</small></span><input type="checkbox" id="pDaily" role="switch"></label>
+          <label class="tg"><span><strong>นับลูกดิ้น</strong><small>ทุกวัน 18:00 น.</small></span><input type="checkbox" id="pKick" role="switch"></label>
+        </div>
+      </div>
+      <h2 class="h2">ความรู้สำหรับคุณแม่</h2>
+      <article class="card"><small class="tag" style="color:#B3401F">รู้ทันความเสี่ยง</small><h3>เจ็บครรภ์คลอดก่อนกำหนดคืออะไร</h3><p id="defText" class="p">การเจ็บครรภ์ก่อนอายุครรภ์ครบ 37 สัปดาห์ มดลูกหดรัดตัวสม่ำเสมอ 4 ครั้งใน 20 นาที หรือ 8 ครั้งใน 60 นาที ถ้ามาโรงพยาบาลเร็ว ก่อนปากมดลูกเปิด แพทย์มีโอกาสยื้อการคลอดได้</p></article>
+      <article class="card"><small class="tag" style="color:#0F5C63">ป้องกันก่อนคลอด</small><h3>ดูแลตนเองทุกวัน</h3><ul class="p"><li>ดื่มน้ำสะอาดให้เพียงพอ ไม่กลั้นปัสสาวะ</li><li>พักผ่อนให้เพียงพอ หลีกเลี่ยงงานหนักและยกของหนัก</li><li>รักษาความสะอาดอวัยวะสืบพันธุ์</li><li>มาตามนัดและรับยาตามแพทย์สั่งอย่างต่อเนื่อง</li></ul></article>
+      <a class="btn btn-block line hidden" id="lineBtn" href="#" target="_blank" rel="noopener">ถามพยาบาล ANC ทาง LINE</a>
+      <button class="btn btn-white btn-block" id="logoutBtn">ออกจากระบบ</button>
+      <p class="small muted" style="text-align:center">รหัสของคุณ: <span id="myCode"></span></p>
+    </main>
+  </section>
+
+  <nav class="tabbar hidden" id="tabbar" aria-label="เมนูหลัก">
+    <a href="#home" data-v="home">🏠<span>หน้าหลัก</span></a>
+    <a href="#assess" data-v="assess">📋<span>ประเมิน</span></a>
+    <a href="#contraction" data-v="contraction">⏱<span>ติดตาม</span></a>
+    <a href="#care" data-v="care">📅<span>นัด/ความรู้</span></a>
+  </nav>
+</div>
+
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script src="mother.js"></script>
+</body>
+</html>
