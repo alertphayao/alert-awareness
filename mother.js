@@ -85,7 +85,7 @@ function renderHome() {
       '<span class="dot" style="background:' + L.bg + ';color:' + L.c + '">' + L.i + '</span><div><small>ผลประเมินล่าสุด · ' + thDate(la.at) + ' ' + thTime(la.at) + '</small><strong style="color:' + L.c + '">' + L.t + '</strong></div>' :
       '<span class="dot" style="background:#EEE;color:#555">?</span><div><small>ยังไม่เคยประเมิน</small><strong>เริ่มประเมินอาการครั้งแรกได้เลย</strong></div>';
     $('hOpenAlert').innerHTML = m.openAlert ? '<a href="#alert" class="result red" style="text-decoration:none"><h3>มีการแจ้งเตือนถึงห้องคลอด</h3><p>สถานะ: ' + esc(alertStatusText(m.openAlert.status)) + ' · แตะเพื่อดูรายละเอียด</p></a>' : '';
-    $('hKicks').textContent = m.kicksToday ? 'วันนี้ ' + m.kicksToday.count + '/' + m.criteria.KICK_TARGET + ' ครั้ง' + (m.kicksToday.result === 'ok' ? ' ครบแล้ว' : '') : 'วันนี้ยังไม่ได้นับ';
+    $('hKicks').textContent = kicksSummary(m.kicksToday || []);
     $('hAnc').textContent = p.nextAnc ? thDate(p.nextAnc, true) + (hasTime(p.nextAnc) ? ' · ' + thTime(p.nextAnc) : '') : 'ยังไม่มีนัด';
   }).catch(function () { });
 }
@@ -162,6 +162,7 @@ function renderAlert() {
 }
 
 /* ---------- จับเวลาท้องแข็ง ---------- */
+function ctxRule(c) { return c.CTX_20_COUNT + ' ครั้งใน 20 นาที' + (c.CTX_60_COUNT > 0 ? ' หรือ ' + c.CTX_60_COUNT + ' ครั้งใน 60 นาที' : ''); }
 function renderContraction() {
   api('contractionsToday').then(function (r) { S.ctxItems = r.items; drawCtx(); }).catch(function () { });
   drawCtx();
@@ -182,9 +183,9 @@ function drawCtx(serverDanger) {
   $('cBig').classList.toggle('run', !!S.ctxStart);
   $('cLabel').textContent = S.ctxStart ? 'แตะเมื่อท้องคลายตัว' : 'แตะเมื่อเริ่มท้องแข็ง';
   drawClock();
-  var danger = serverDanger || in20 >= c.CTX_20_COUNT || in60 >= c.CTX_60_COUNT;
+  var danger = serverDanger || in20 >= c.CTX_20_COUNT || (c.CTX_60_COUNT > 0 && in60 >= c.CTX_60_COUNT);
   $('cVerdict').innerHTML = danger ?
-    '<a href="#alert" class="result red" style="text-decoration:none"><h3>ท้องแข็งถี่เกินเกณฑ์</h3><p>ระบบแจ้งทีมห้องคลอดแล้ว แตะเพื่อโทรห้องคลอด (เกณฑ์ ' + c.CTX_20_COUNT + ' ครั้งใน 20 นาที หรือ ' + c.CTX_60_COUNT + ' ครั้งใน 60 นาที)</p></a>' :
+    '<a href="#alert" class="result red" style="text-decoration:none"><h3>ท้องแข็งถี่เกินเกณฑ์</h3><p>ระบบแจ้งทีมห้องคลอดแล้ว แตะเพื่อโทรห้องคลอด (เกณฑ์ ' + ctxRule(c) + ')</p></a>' :
     (items.length ? '<div class="result green"><p>ยังไม่ถึงเกณฑ์อันตราย นอนพักตะแคงซ้าย ดื่มน้ำ และจับเวลาต่ออีก 1 ชั่วโมง</p></div>' : '');
   var rows = items.slice().reverse().map(function (x, i, arr) {
     var gap = arr[i + 1] ? Math.round((x.start - arr[i + 1].start) / 60000) + ' นาที' : '-';
@@ -203,55 +204,128 @@ $('cBig').addEventListener('click', function () {
   api('contraction', item).then(function (r) { if (r.danger) drawCtx(true); }).catch(function (e) { toast('บันทึกไม่สำเร็จ: ' + e.message); });
 });
 
-/* ---------- นับลูกดิ้น ---------- */
-function kState() { return JSON.parse(localStorage.getItem('kick_session') || 'null'); }
-function kSave(s) { if (s) localStorage.setItem('kick_session', JSON.stringify(s)); else localStorage.removeItem('kick_session'); }
+/* ---------- นับลูกดิ้น (2 วิธีตามเกณฑ์แพทย์) ---------- */
+var MEALS = [['breakfast', 'เช้า'], ['lunch', 'กลางวัน'], ['dinner', 'เย็น']];
+var K = { method: localStorage.getItem('kick_method') === 'B' ? 'B' : 'A', meal: 'breakfast' };
+function todayStr() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function kKey(method, meal, day) { return 'kick_s_' + (day || todayStr()) + '_' + (method === 'A' ? 'A' : 'B-' + meal); }
+function kState() { return JSON.parse(localStorage.getItem(kKey(K.method, K.meal)) || 'null'); }
+function kSave(s) { if (s) localStorage.setItem(kKey(K.method, K.meal), JSON.stringify(s)); else localStorage.removeItem(kKey(K.method, K.meal)); }
+function kTarget() { var c = S.me.criteria; return K.method === 'A' ? c.KICK_A_TARGET : c.KICK_B_TARGET; }
+function kRows() { return (S.me && S.me.kicksToday) || []; }
+function kResultFor(method, meal) {
+  var best = null;
+  kRows().forEach(function (r) { if (r.method === method && (method === 'A' || r.meal === meal)) { if (!best || r.result === 'ok') best = r.result; } });
+  return best;
+}
+function kicksSummary(rows) {
+  var a = rows.filter(function (r) { return r.method === 'A'; });
+  var b = rows.filter(function (r) { return r.method === 'B' && r.result === 'ok'; });
+  if (!rows.length) return 'วันนี้ยังไม่ได้นับ';
+  var out = [];
+  if (a.length) out.push('ช่วงเช้า' + (a.some(function (r) { return r.result === 'ok'; }) ? ' ครบ' : ' ยังไม่ครบ'));
+  if (rows.some(function (r) { return r.method === 'B'; })) out.push('หลังอาหาร ครบ ' + b.length + '/3 มื้อ');
+  return 'วันนี้ ' + out.join(' · ');
+}
+function inWindowA() { var c = S.me.criteria, h = new Date().getHours(); return h >= c.KICK_A_FROM && h < c.KICK_A_TO; }
+function postKick(method, meal, s, end) {
+  var body = { method: method, meal: meal, start: s.start, end: end, count: s.count };
+  return api('kicks', body).then(function (r) {
+    S.me.kicksToday = (S.me.kicksToday || []).concat([{ method: method, meal: meal, count: s.count, result: r.result }]);
+    return r;
+  }).catch(function (e) { toast('บันทึกไม่สำเร็จ: ' + e.message); });
+}
+/* ส่งผลของรอบที่หมดเวลาแล้ว (รวมวันก่อนที่ยังค้างอยู่) */
+function finalizeDue() {
+  var c = S.me.criteria, now = Date.now();
+  for (var i = 0; i < localStorage.length; i++) {
+    var key = localStorage.key(i), m = /^kick_s_(\d{4}-\d{2}-\d{2})_(A|B-(\w+))$/.exec(key || '');
+    if (!m) continue;
+    var s = JSON.parse(localStorage.getItem(key) || 'null');
+    if (!s || s.done || !s.start) continue;
+    var method = m[2] === 'A' ? 'A' : 'B', meal = m[3] || '', due, end;
+    if (method === 'A') {
+      var d = new Date(s.start); d.setHours(c.KICK_A_TO, 0, 0, 0); due = end = d.getTime();
+    } else {
+      due = end = s.start + c.KICK_B_MINUTES * 60000;
+    }
+    if (now < due) continue;
+    s.done = 'low'; localStorage.setItem(key, JSON.stringify(s));
+    postKick(method, meal, s, end).then(function () { drawKicks(); });
+  }
+}
 function renderKicks() {
-  var c = S.me.criteria;
-  $('kIntro').textContent = 'นอนตะแคงซ้ายหลังอาหาร แตะปุ่มทุกครั้งที่ลูกดิ้น เป้าหมาย ' + c.KICK_TARGET + ' ครั้งภายใน ' + c.KICK_HOURS + ' ชั่วโมง';
-  $('kTarget').textContent = ' / ' + c.KICK_TARGET;
+  K.meal = K.meal || 'breakfast';
   drawKicks();
   clearInterval(S.tick);
-  S.tick = setInterval(checkKickTimeout, 30000);
-  checkKickTimeout();
+  S.tick = setInterval(function () { finalizeDue(); drawKicks(); }, 30000);
+  finalizeDue();
   api('kicksRecent').then(function (r) {
     $('kHist').innerHTML = r.items.length ? r.items.reverse().map(function (k) {
-      return '<div class="log-row"><b>' + thDate(k.day) + '</b><span>' + k.count + ' ครั้ง</span><span>' + (k.result === 'ok' ? k.minutes + ' นาที ✓' : 'น้อยกว่าเกณฑ์') + '</span></div>';
+      var what = k.method === 'B' ? 'หลังอาหาร' + (MEALS.filter(function (x) { return x[0] === k.meal; })[0] || ['', ''])[1] : 'ช่วงเช้า';
+      return '<div class="log-row"><b>' + thDate(k.day) + '</b><span>' + what + ' ' + k.count + ' ครั้ง</span><span>' + (k.result === 'ok' ? 'ครบ ✓' : 'น้อยกว่าเกณฑ์') + '</span></div>';
     }).join('') : '<span class="muted">ยังไม่มีบันทึก</span>';
   }).catch(function () { });
 }
 function drawKicks(msg) {
-  var c = S.me.criteria, s = kState() || { count: 0 };
+  var c = S.me.criteria, s = kState() || { count: 0 }, target = kTarget();
+  $('kmA').classList.toggle('on', K.method === 'A'); $('kmB').classList.toggle('on', K.method === 'B');
+  $('kmA').setAttribute('aria-selected', K.method === 'A'); $('kmB').setAttribute('aria-selected', K.method === 'B');
+  $('kMeals').classList.toggle('hidden', K.method !== 'B');
+  if (K.method === 'B') {
+    $('kMeals').innerHTML = MEALS.map(function (x) {
+      var st = kResultFor('B', x[0]), loc = JSON.parse(localStorage.getItem(kKey('B', x[0])) || 'null');
+      var txt = st === 'ok' ? 'ครบ ✓' : st === 'low' ? 'ไม่ถึงเกณฑ์' : (loc && loc.start ? 'กำลังนับ' : 'ยังไม่นับ');
+      return '<button class="kmeal ' + (K.meal === x[0] ? 'on ' : '') + (st || '') + '" data-meal="' + x[0] + '">หลังอาหาร' + x[1] + '<small>' + txt + '</small></button>';
+    }).join('');
+  }
+  $('kIntro').textContent = K.method === 'A' ?
+    'นอนตะแคงซ้าย แตะปุ่มทุกครั้งที่ลูกดิ้น ช่วง ' + c.KICK_A_FROM + ':00–' + c.KICK_A_TO + ':00 น. ให้ได้ไม่น้อยกว่า ' + c.KICK_A_TARGET + ' ครั้ง' :
+    'เริ่มนับหลังอาหาร นอนตะแคงซ้าย นับ ' + c.KICK_B_MINUTES + ' นาที ให้ได้ไม่น้อยกว่า ' + c.KICK_B_TARGET + ' ครั้ง ทำทั้ง 3 มื้อ';
   $('kNum').textContent = s.count;
-  var d = ''; for (var i = 0; i < c.KICK_TARGET; i++) d += '<i class="' + (i < s.count ? 'on' : '') + '"></i>';
+  $('kTarget').textContent = ' / ' + target;
+  var d = ''; for (var i = 0; i < target; i++) d += '<i class="' + (i < s.count ? 'on' : '') + '"></i>';
   $('kDots').innerHTML = d;
-  $('kSince').textContent = s.start ? 'เริ่มนับ ' + thTime(new Date(s.start)) : 'แตะปุ่มด้านล่างเพื่อเริ่มนับ';
-  $('kTap').disabled = !!(s.done);
-  $('kMsg').innerHTML = msg || (s.done === 'ok' ? '<div class="result green"><h3>ครบ ' + c.KICK_TARGET + ' ครั้งแล้ว</h3><p>ลูกดิ้นดี บันทึกและส่งให้ทีม ANC เรียบร้อย</p></div>' :
-    s.done === 'low' ? '<a href="#alert" class="result red" style="text-decoration:none"><h3>ลูกดิ้นน้อยกว่าเกณฑ์</h3><p>ระบบแจ้งทีมห้องคลอดแล้ว แตะเพื่อโทรห้องคลอด</p></a>' :
-    '<div class="warn-box small">ถ้าครบ ' + c.KICK_HOURS + ' ชั่วโมงแล้วยังนับได้ไม่ถึง ' + c.KICK_TARGET + ' ครั้ง หรือรู้สึกว่าลูกดิ้นน้อยลงชัดเจน <a href="#alert" style="color:#8E1F1F;font-weight:700;text-decoration:underline">ติดต่อห้องคลอดทันที</a></div>');
+  var since = 'แตะปุ่มด้านล่างเพื่อเริ่มนับ';
+  if (s.start) {
+    since = 'เริ่มนับ ' + thTime(new Date(s.start));
+    if (K.method === 'B' && !s.done) since += ' · เหลืออีก ' + Math.max(0, Math.ceil((s.start + c.KICK_B_MINUTES * 60000 - Date.now()) / 60000)) + ' นาที';
+  }
+  var outside = K.method === 'A' && !s.done && !inWindowA();
+  if (outside) since = 'ช่วงนับวิธีที่ 1 คือ ' + c.KICK_A_FROM + ':00–' + c.KICK_A_TO + ':00 น. ตอนนี้อยู่นอกช่วงเวลา';
+  $('kSince').textContent = since;
+  var saved = kResultFor(K.method, K.meal);
+  $('kTap').disabled = !!(s.done) || outside || saved === 'ok';
+  var okBox = '<div class="result green"><h3>ครบ ' + target + ' ครั้งแล้ว</h3><p>ลูกดิ้นดี บันทึกและส่งให้ทีม ANC เรียบร้อย</p></div>';
+  var lowBox = '<a href="#alert" class="result red" style="text-decoration:none"><h3>ลูกดิ้นน้อยกว่าเกณฑ์</h3><p>ระบบแจ้งทีมห้องคลอดแล้ว แตะเพื่อโทรห้องคลอด</p></a>';
+  var warn = '<div class="warn-box small">ถ้าหมดเวลาแล้วนับได้ไม่ถึง ' + target + ' ครั้ง หรือรู้สึกว่าลูกดิ้นน้อยลงชัดเจน <a href="#alert" style="color:#8E1F1F;font-weight:700;text-decoration:underline">ติดต่อห้องคลอดทันที</a></div>';
+  $('kMsg').innerHTML = msg || (s.done === 'ok' || saved === 'ok' ? okBox : (s.done === 'low' || saved === 'low' ? lowBox : warn));
 }
+$('kmA').addEventListener('click', function () { K.method = 'A'; localStorage.setItem('kick_method', 'A'); drawKicks(); });
+$('kmB').addEventListener('click', function () { K.method = 'B'; localStorage.setItem('kick_method', 'B'); drawKicks(); });
+$('kMeals').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-meal]'); if (!b) return;
+  K.meal = b.getAttribute('data-meal'); drawKicks();
+});
 $('kTap').addEventListener('click', function () {
-  var c = S.me.criteria, s = kState() || { count: 0 };
+  var s = kState() || { count: 0 };
   if (s.done) return;
+  if (K.method === 'A' && !inWindowA()) return;
   if (!s.start) s.start = Date.now();
   s.count++;
-  if (s.count >= c.KICK_TARGET) {
+  if (s.count >= kTarget()) {
     s.done = 'ok'; kSave(s); drawKicks();
-    api('kicks', { start: s.start, end: Date.now(), count: s.count }).catch(function (e) { toast('บันทึกไม่สำเร็จ: ' + e.message); });
+    postKick(K.method, K.method === 'B' ? K.meal : '', s, Date.now()).then(function () { drawKicks(); });
     return;
   }
   kSave(s); drawKicks();
 });
-function checkKickTimeout() {
-  var c = S.me.criteria, s = kState();
-  if (!s || s.done || !s.start) return;
-  if (Date.now() - s.start >= c.KICK_HOURS * 3600000) {
-    s.done = 'low'; kSave(s); drawKicks();
-    api('kicks', { start: s.start, end: Date.now(), count: s.count }).catch(function (e) { toast('บันทึกไม่สำเร็จ: ' + e.message); });
-  }
-}
-$('kReset').addEventListener('click', function () { kSave(null); drawKicks(); });
+$('kReset').addEventListener('click', function () {
+  var s = kState();
+  if (s && s.done) { kSave(null); drawKicks(); return; }
+  if (s && s.count > 0 && !confirm('ล้างตัวนับรอบนี้และเริ่มนับใหม่ใช่ไหมคะ')) return;
+  kSave(null); drawKicks();
+});
 
 /* ---------- นัดหมาย / แจ้งเตือน ---------- */
 var TH_M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
@@ -263,7 +337,7 @@ function renderCare() {
     $('ancMon').textContent = TH_M[d.getMonth()]; $('ancDay').textContent = d.getDate();
     $('ancText').textContent = thDate(p.nextAnc, true) + (hasTime(p.nextAnc) ? ' · ' + thTime(p.nextAnc) : '');
   }
-  $('defText').textContent = 'การเจ็บครรภ์ระหว่างอายุครรภ์ ' + c.GA_MIN_WEEKS + '–' + c.GA_MAX_WEEKS + ' สัปดาห์ มดลูกหดรัดตัวสม่ำเสมอ ' + c.CTX_20_COUNT + ' ครั้งใน 20 นาที หรือ ' + c.CTX_60_COUNT + ' ครั้งใน 60 นาที ถ้ามาโรงพยาบาลเร็ว ก่อนปากมดลูกเปิด แพทย์มีโอกาสยื้อการคลอดได้';
+  $('defText').textContent = 'การเจ็บครรภ์ระหว่างอายุครรภ์ ' + c.GA_MIN_WEEKS + '–' + c.GA_MAX_WEEKS + ' สัปดาห์ มดลูกหดรัดตัวสม่ำเสมอ ' + ctxRule(c) + ' ถ้ามาโรงพยาบาลเร็ว ก่อนปากมดลูกเปิด แพทย์มีโอกาสยื้อการคลอดได้';
   $('pAnc').checked = p.prefs.anc; $('pDaily').checked = p.prefs.daily; $('pKick').checked = p.prefs.kick;
   drawPushBox();
 }

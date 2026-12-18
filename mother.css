@@ -112,3 +112,6 @@ body { background: #EDE7E1; }
 .tabbar a { min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 20px; color: var(--muted); }
 .tabbar a span { font-size: 12px; } .tabbar a.on { color: var(--teal); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .tg input::after { transition: none; } }
+
+.ktabs { display: flex; gap: 8px; width: 100%; } .ktab { flex: 1; padding: 10px 8px; border-radius: 14px; border: 2px solid #CFD9E4; background: #fff; color: #33475B; font-family: Prompt; font-size: 16px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 2px; } .ktab small { font-family: Sarabun; font-size: 14px; font-weight: 600; } .ktab.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+.kmeals { display: flex; gap: 8px; width: 100%; } .kmeal { flex: 1; padding: 10px 6px; border-radius: 14px; border: 2px solid #CFD9E4; background: #fff; color: #33475B; font-family: Sarabun; font-size: 15px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 2px; } .kmeal small { font-size: 13px; font-weight: 600; color: #4A5A6B; } .kmeal.on { border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue) inset; } .kmeal.ok small { color: #14663F; } .kmeal.low small { color: #8E1F1F; }

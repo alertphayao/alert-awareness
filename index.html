@@ -119,6 +119,11 @@
     <header class="bar-top blue"><a href="#home" class="back" aria-label="กลับหน้าหลัก">‹</a></header>
     <div class="title-band blue"><h1>นับลูกดิ้น</h1><p id="kIntro">นอนตะแคงซ้ายหลังอาหาร แตะปุ่มทุกครั้งที่ลูกดิ้น</p></div>
     <main class="body center">
+      <div class="ktabs" role="tablist" aria-label="เลือกวิธีนับลูกดิ้น">
+        <button id="kmA" class="ktab on" role="tab">วิธีที่ 1<small>ช่วงเช้า</small></button>
+        <button id="kmB" class="ktab" role="tab">วิธีที่ 2<small>หลังอาหาร</small></button>
+      </div>
+      <div id="kMeals" class="kmeals hidden"></div>
       <div class="kcount"><b id="kNum">0</b><span id="kTarget"> / 10</span></div>
       <div id="kDots" class="dots" aria-hidden="true"></div>
       <small id="kSince" class="muted">แตะปุ่มด้านล่างเพื่อเริ่มนับ</small>
@@ -145,7 +150,7 @@
         </div>
       </div>
       <h2 class="h2">ความรู้สำหรับคุณแม่</h2>
-      <article class="card"><small class="tag" style="color:#B3401F">รู้ทันความเสี่ยง</small><h3>เจ็บครรภ์คลอดก่อนกำหนดคืออะไร</h3><p id="defText" class="p">การเจ็บครรภ์ก่อนอายุครรภ์ครบ 37 สัปดาห์ มดลูกหดรัดตัวสม่ำเสมอ 4 ครั้งใน 20 นาที หรือ 8 ครั้งใน 60 นาที ถ้ามาโรงพยาบาลเร็ว ก่อนปากมดลูกเปิด แพทย์มีโอกาสยื้อการคลอดได้</p></article>
+      <article class="card"><small class="tag" style="color:#B3401F">รู้ทันความเสี่ยง</small><h3>เจ็บครรภ์คลอดก่อนกำหนดคืออะไร</h3><p id="defText" class="p">การเจ็บครรภ์ก่อนอายุครรภ์ครบ 37 สัปดาห์ มดลูกหดรัดตัวสม่ำเสมอ 2 ครั้งใน 20 นาที ถ้ามาโรงพยาบาลเร็ว ก่อนปากมดลูกเปิด แพทย์มีโอกาสยื้อการคลอดได้</p></article>
       <article class="card"><small class="tag" style="color:#0F5C63">ป้องกันก่อนคลอด</small><h3>ดูแลตนเองทุกวัน</h3><ul class="p"><li>ดื่มน้ำสะอาดให้เพียงพอ ไม่กลั้นปัสสาวะ</li><li>พักผ่อนให้เพียงพอ หลีกเลี่ยงงานหนักและยกของหนัก</li><li>รักษาความสะอาดอวัยวะสืบพันธุ์</li><li>มาตามนัดและรับยาตามแพทย์สั่งอย่างต่อเนื่อง</li></ul></article>
       <a class="btn btn-block line hidden" id="lineBtn" href="#" target="_blank" rel="noopener">ถามพยาบาล ANC ทาง LINE</a>
       <button class="btn btn-white btn-block" id="logoutBtn">ออกจากระบบ</button>
