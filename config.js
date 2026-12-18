@@ -7,7 +7,7 @@ window.APP_CONFIG = {
   BASE_PATH: '/alert-awareness/',
 
   // OneSignal App ID (Web Push สำหรับคุณแม่) เว้นว่างได้ถ้ายังไม่ตั้งค่า
-  ONESIGNAL_APP_ID: '',
+  ONESIGNAL_APP_ID: 'c04e861c-b62a-4247-b4c0-3db3f61af0e9',
 
   // Google OAuth Client ID (ให้พยาบาลล็อกอินหน้า ALERT Center)
   GOOGLE_CLIENT_ID: '1086957527531-85cl3lk267gf5itv54ptpus3b59mj161.apps.googleusercontent.com',
